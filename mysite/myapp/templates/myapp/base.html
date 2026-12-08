@@ -1,39 +1,77 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <title>Document</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="{% static 'myapp/style.css' %}">
+    <title>Food Menu</title>
 </head>
-<body>
-    <nav class = "bg-blue-600 text-white">
-        <div class = "flex justify-between px-2 py-2">
-            <a href="">FoodApp</a>
-            <div class = "space-x-4">
-                
-                <a href="{% url 'profile' %}"> Welcome {{ user.username }} !</a>
-             {% if user.is_authenticated %}   
-                <a href="{% url 'logout' %}">Logout</a>
-             {% else %}
-                <a href ="{% url 'register' %}">Register</a>
-                <a href ="{% url 'login' %}">Login</a>
-            {% endif %}
+<body class="flex min-h-screen flex-col bg-stone-50 text-base text-stone-800 sm:text-lg">
+    <nav class="sticky top-0 z-50 border-b border-stone-200 bg-white shadow-sm">
+        <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-y-3 px-4 py-3">
+            <a class="text-xl font-bold text-emerald-700" href="{% url 'home' %}">🍽️ FoodApp</a>
+            <button id="menu-button" class="rounded-lg border border-stone-300 px-3 py-2 text-stone-700 sm:hidden" type="button" aria-label="Toggle menu">
+                ☰
+            </button>
+
+            <div id="navbar-links" class="hidden w-full flex-col items-start gap-4 sm:flex sm:w-auto sm:flex-row sm:items-center">
+                {% if user.is_authenticated %}
+                    <a class="rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-700" href="{% url 'profile' %}">
+                        Hi, {{ user.username }}
+                    </a>
+                    <a class="{% if request.path == '/myapp/my-items/' %}font-semibold text-emerald-700{% else %}text-stone-600 hover:text-emerald-700{% endif %}" href="{% url 'myapp:my_items' %}">
+                        My items
+                    </a>
+                    <a class="{% if request.path == '/myapp/orders/history/' %}font-semibold text-emerald-700{% else %}text-stone-600 hover:text-emerald-700{% endif %}" href="{% url 'myapp:order_history' %}">
+                        Order history
+                    </a>
+                    <a class="rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700" href="{% url 'myapp:checkout' %}">
+                        Checkout
+                    </a>
+                    <a class="rounded-lg border border-stone-300 px-4 py-2 text-stone-700 hover:bg-stone-100" href="{% url 'logout' %}">
+                        Logout
+                    </a>
+                {% else %}
+                    <a class="text-stone-600 hover:text-emerald-700" href="{% url 'login' %}">Login</a>
+                    <a class="rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700" href="{% url 'register' %}">
+                        Register
+                    </a>
+                {% endif %}
             </div>
-        </div>   
+        </div>
     </nav>
-    {% if messages %}
-        {% for message in messages %}
-            <div class="bg-Green">
-                {{ message }}
-            </div>
-        {% endfor %}
-    {% endif %}  
+    <script>
+        document.getElementById("menu-button").addEventListener("click", function () {
+            document.getElementById("navbar-links").classList.toggle("hidden");
+        });
+    </script>
 
-    {% block body %}
+    <main class="w-full flex-1">
+        <div class="mx-auto max-w-7xl space-y-3 px-4 pt-4">
+            {% if messages %}
+                {% for message in messages %}
+                    {% if message.tags == 'success' %}
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800">
+                    {% elif message.tags == 'error' %}
+                    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700">
+                    {% else %}
+                    <div class="rounded-xl border border-stone-200 bg-white px-4 py-3 text-stone-800">
+                    {% endif %}
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
 
-    {% endblock %}
+        {% block body %}
 
-    
+        {% endblock %}
+    </main>
+
+    <footer class="mt-8 border-t border-stone-200 bg-white px-4 py-4 text-center text-sm text-stone-500">
+        Food Menu Management
+    </footer>
 </body>
 </html>

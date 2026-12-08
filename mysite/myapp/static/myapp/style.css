@@ -1,0 +1,45 @@
+.form-card label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #44403c;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.form-card .form-field {
+    margin-bottom: 1rem;
+}
+
+.form-card input[type="text"],
+.form-card input[type="number"],
+.form-card input[type="email"],
+.form-card input[type="password"],
+.form-card input[type="url"],
+.form-card input[type="file"],
+.form-card select,
+.form-card textarea {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #d6d3d1;
+    border-radius: 0.5rem;
+}
+
+.form-card input:focus,
+.form-card select:focus,
+.form-card textarea:focus {
+    border-color: #059669;
+    outline: none;
+    box-shadow: 0 0 0 2px #a7f3d0;
+}
+
+.form-card input[type="checkbox"] {
+    accent-color: #059669;
+}
+
+.form-card .errorlist {
+    margin: 0.25rem 0 0;
+    padding: 0;
+    color: #dc2626;
+    font-size: 0.875rem;
+    list-style: none;
+}

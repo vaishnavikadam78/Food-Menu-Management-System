@@ -28,7 +28,6 @@ INSTALLED_APPS = [
     'rest_framework',
     'django_filters',
     'drf_spectacular',
-    "rest_framework.authtoken",
     'rest_framework_simplejwt',
     'users.apps.UsersConfig',
     'myapp.apps.MyappConfig',
@@ -122,7 +121,7 @@ USE_TZ = True
 
 # Static files
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 
 LOGIN_REDIRECT_URL = 'myapp:index'
 

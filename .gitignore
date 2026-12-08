@@ -35,3 +35,10 @@ __pycache__/
 .vscode/
 .DS_Store
 db.sqlite3
+
+
+cache/
+myapp/cache/
+debug.log
+db.sqlite3
+pictures/

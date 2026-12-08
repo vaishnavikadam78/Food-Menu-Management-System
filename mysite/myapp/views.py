@@ -1,183 +1,80 @@
 import logging
+
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
-from django.http import HttpResponse, JsonResponse
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
-from django.views.decorators.cache import cache_page
-from django.views.decorators.vary import vary_on_headers
-from django.views.generic.detail import DetailView
-from django.views.generic.edit import CreateView, DeleteView, UpdateView
-from django.views.generic.list import ListView
+from django.views.generic.edit import DeleteView, UpdateView
 
-# FIX 2: Added missing status import
-from rest_framework import status
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from rest_framework.views import APIView
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import viewsets
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from .forms import ItemForm
-from .models import Item,Order
-from .serializers import ItemSerializer,OrderSerializer
-from rest_framework import generics
-from rest_framework import viewsets
-# Create your views here.
-from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated
-from rest_framework.authentication import TokenAuthentication
-#  Into this line:
-from rest_framework_simplejwt.authentication import JWTAuthentication
+from .models import Category, Item, Order, OrderItem
 from .permissions import IsOwnerOrReadOnly
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import OrderingFilter
-from rest_framework.filters import SearchFilter
-from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
+from .serializers import ItemSerializer, OrderSerializer
+
 logger = logging.getLogger(__name__)
 
-class OrderViewSet(viewsets.ModelViewSet):
+
+class CheckoutError(Exception):
+    pass
+
+
+class OrderViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
-    
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = super().get_queryset().select_related("user").prefetch_related(
+            "order_items__item"
+        )
+        if self.request.user.is_staff:
+            return queryset
+        return queryset.filter(user=self.request.user)
 
 
 class ItemViewSet(viewsets.ModelViewSet):
     queryset = Item.objects.all()
     serializer_class = ItemSerializer
-    #authentication_classes=[TokenAuthentication]
-    authentication_classes=[JWTAuthentication]
-
-    #permission_classes = [IsAuthenticatedOrReadOnly]
+    authentication_classes = [JWTAuthentication]
     permission_classes = [IsOwnerOrReadOnly]
-    filter_backends = [DjangoFilterBackend,OrderingFilter,SearchFilter]
-    # filterset_fields = ["item_name", "item_price"]  
-    # ordering_fields = ["item_name", "item_price"]
+    filter_backends = [DjangoFilterBackend, OrderingFilter, SearchFilter]
+    filterset_fields = ["category"]
     search_fields = ["item_name", "item_price"]
-    #def perform_create(self, serializer):
-        # serializer.save(user_name=self.request.user)
 
-# class ItemListCreateAPI(generics.ListCreateAPIView):
-#     queryset= Item.objects.all()
-#     serializer_class = ItemSerializer
+    def get_queryset(self):
+        if self.action in {"update", "partial_update", "destroy"}:
+            return Item.all_objects.filter(is_deleted=False)
+        return super().get_queryset()
 
-# class ItemRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
-#     queryset=Item.objects.all()
-#     serializer_class = ItemSerializer
+    def perform_create(self, serializer):
+        serializer.save(user_name=self.request.user)
 
-
-
-
-# class ItemListAPIView(APIView):
-
-#     def get(self, request):
-#         # FIX 1: Defined the missing 'items' query variable
-#         items = Item.objects.all()
-#         serializer = ItemSerializer(items, many=True)
-#         return Response(serializer.data)
-
-#     def post(self, request):
-#         serializer = ItemSerializer(data=request.data)
-#         if serializer.is_valid():
-#             serializer.save()
-#             return Response(serializer.data)
-
-
-
-
-# @api_view(["GET","POST"])
-# def item_list_api(request):
-#     if request.method =="GET":
-#         items = Item.objects.all()
-#         serializer = ItemSerializer(items,many=True)
-#         return Response(serializer.data)
-#     elif request.method=="POST":
-#         serializer = ItemSerializer(data=request.data)
-#         if serializer.is_valid():
-#             serializer.save()
-#             return Response(serializer.data)
-#         else:
-#             return Response(serializer.errors, status=400)
-
-
-class ItemDetailAPI(APIView):
-
-    def get_object(self, pk):
-        try:
-            return Item.objects.get(pk=pk)
-        except Item.DoesNotExist:
-            return None
-
-    def get(self, request, pk):
-        item = self.get_object(pk)
-        if not item:
-            return Response(
-                {"Error": "Item not found"}, status=status.HTTP_404_NOT_FOUND
-            )
-
-        serializer = ItemSerializer(item)
-        return Response(serializer.data)
-
-    def put(self, request, pk):
-        item = self.get_object(pk)
-        if not item:
-            return Response(
-                {"Error": "Item not found"}, status=status.HTTP_404_NOT_FOUND
-            )
-
-        serializer = ItemSerializer(item, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def delete(self, request, pk):
-        item = self.get_object(pk)
-        if not item:
-            return Response(
-                {"Error": "Item not found"}, status=status.HTTP_404_NOT_FOUND
-            )
-
-        item.delete()
-        return Response(
-            {"Message": "Item Deleted"}, status=status.HTTP_204_NO_CONTENT
-        )
-
-
-# @api_view(["GET","PUT","DELETE"])
-# def item_detail_api(request,pk):
-#     item = Item.objects.get(pk=pk)
-#     if request.method == "GET":
-#         serializer = ItemSerializer(item)
-#         return Response(serializer.data)
-#     elif request.method == "PUT":
-#         serializer = ItemSerializer(item,data=request.data)
-#         if serializer.is_valid():
-#             serializer.save()
-#             return Response(serializer.data)
-#     elif request.method == "DELETE":
-#         item.delete()
-#         return Response ({"message":"Item Delete"})
-
-
-# def item_list_json(request):
-#     items = Item.objects.all().values(
-#         "id",
-#         "item_name",
-#         "item_desc",
-#         "item_price"
-#     )
-
-#     return JsonResponse(list(items), safe=False)
-# @login_required
-# @cache_page(60*15)
-# @vary_on_headers("User-Agent")
 def index(request):
     logger.info("Fetching all items from the database")
     logger.info(
         f"User{timezone.now().isoformat()} {request.user} requested item list from {request.META.get('REMOTE_ADDR')}"
     )
 
-    item_list = Item.objects.all().order_by("id")
+    item_list = Item.objects.all()
+    categories = Category.objects.order_by("name")
+    selected_category_id = ""
+    category_id = request.GET.get("category", "")
+    if category_id.isdecimal():
+        selected_category = categories.filter(pk=int(category_id)).first()
+        if selected_category:
+            selected_category_id = selected_category.pk
+            item_list = item_list.filter(category=selected_category)
+    item_list = item_list.order_by("id")
 
     logger.debug(f"Found {item_list.count()} items")
 
@@ -186,34 +83,63 @@ def index(request):
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
 
-    context = {"page_obj": page_obj}
+    preparing_orders = Order.objects.filter(
+        status=Order.Status.PREPARING
+    ).count()
+    estimated_time = (
+        "45 min (kitchen busy)" if preparing_orders > 5 else "30 min"
+    )
 
-    return render(request, "myapp/index.html", context)
+    return render(
+        request,
+        "myapp/index.html",
+        {
+            "page_obj": page_obj,
+            "estimated_time": estimated_time,
+            "categories": categories,
+            "selected_category_id": selected_category_id,
+        },
+    )
+
+
+@login_required
+def order_history(request):
+    orders = (
+        Order.objects.filter(user=request.user)
+        .prefetch_related("order_items__item")
+        .order_by("-created_at")
+    )
+    return render(request, "myapp/order_history.html", {"orders": orders})
+
+
+@login_required
+def my_items(request):
+    items = (
+        Item.all_objects.filter(user_name=request.user, is_deleted=False)
+        .select_related("category")
+        .order_by("item_name")
+    )
+    return render(request, "myapp/my_items.html", {"items": items})
 
 
 def detail(request, id):
     logger.info(f"Fetching an item with id: {id}")
-    try:
-        item = get_object_or_404(Item, pk=id)
-        logger.debug(f"Item found {item.item_name} (${item.item_price})")
-    except Exception as e:
-        logger.error(f"Error Fetching the item with id {id}", {e})
-        raise
+    item = get_object_or_404(Item, pk=id)
+    logger.debug(f"Item found {item.item_name} (${item.item_price})")
     context = {"item": item}
 
     return render(request, "myapp/detail.html", context)
 
 
-def item(request):
-    return HttpResponse("Hello, this is item")
-
-
+@login_required
 def create_item(request):
-    form = ItemForm(request.POST or None)
+    form = ItemForm(request.POST or None, request.FILES or None)
 
     if request.method == "POST":
         if form.is_valid():
-            form.save()
+            item = form.save(commit=False)
+            item.user_name = request.user
+            item.save()
             return redirect("myapp:index")
 
     context = {"form": form}
@@ -221,44 +147,121 @@ def create_item(request):
     return render(request, "myapp/item_form.html", context)
 
 
-# class ItemCreateView(CreateView):
-#     model = Item
-#     template_name = "myapp/item_form.html"
-#     fields = ["item_name", "item_desc", "item_price", "item_image"]
+def _get_checkout_quantities(post_data):
+    quantities = {}
+    for key, value in post_data.items():
+        if not key.startswith("quantity_"):
+            continue
 
-#     def form_valid(self, form):
-#         form.instance.user_name = self.request.user
-#         return super().form_valid(form)
+        try:
+            item_id = int(key.removeprefix("quantity_"))
+            quantity = int(value)
+        except ValueError:
+            return None, "Enter a valid whole-number quantity."
 
-#     success_url = "/myapp/"
+        if item_id <= 0 or quantity < 0:
+            return None, "Quantities must be zero or greater."
+
+        if quantity:
+            quantities[item_id] = quantity
+
+    if not quantities:
+        return None, "Choose at least one item to place an order."
+
+    return quantities, None
 
 
-class ItemUpdateView(UpdateView):
+def _place_order(user, quantities):
+    with transaction.atomic():
+        locked_items = {
+            item.pk: item
+            for item in Item.all_objects.select_for_update()
+            .filter(
+                pk__in=quantities,
+                is_deleted=False,
+                is_available=True,
+            )
+            .order_by("pk")
+        }
+
+        if len(locked_items) != len(quantities):
+            raise CheckoutError("One or more selected items are no longer available.")
+
+        for item_id, quantity in quantities.items():
+            item = locked_items[item_id]
+            if quantity > item.stock:
+                raise CheckoutError(
+                    f"Only {item.stock} of {item.item_name} left in stock."
+                )
+
+        order = Order.objects.create(user=user)
+        order_items = []
+        for item_id, quantity in quantities.items():
+            item = locked_items[item_id]
+            item.stock -= quantity
+            item.save(update_fields=["stock"])
+            order_items.append(
+                OrderItem(
+                    order=order,
+                    item=item,
+                    quantity=quantity,
+                    price_at_order=item.item_price,
+                )
+            )
+        OrderItem.objects.bulk_create(order_items)
+
+
+@login_required
+def checkout(request):
+    if request.method == "POST":
+        quantities, error = _get_checkout_quantities(request.POST)
+        if error:
+            messages.error(request, error)
+            return redirect("myapp:checkout")
+
+        try:
+            _place_order(request.user, quantities)
+        except CheckoutError as error:
+            messages.error(request, str(error))
+            return redirect("myapp:checkout")
+
+        messages.success(request, "Your order was placed successfully.")
+        return redirect("myapp:index")
+
+    return render(
+        request,
+        "myapp/checkout.html",
+        {"items": Item.objects.all().order_by("item_name")},
+    )
+
+
+class ItemUpdateView(LoginRequiredMixin, UpdateView):
     model = Item
-    fields = ["item_name", "item_desc", "item_price", "item_image"]
+    fields = [
+        "item_name",
+        "item_desc",
+        "category",
+        "item_price",
+        "stock",
+        "is_available",
+        "item_image",
+    ]
     template_name_suffix = "_update_form"
-    # FIX 3: Added missing success redirection URL
     success_url = reverse_lazy("myapp:index")
 
     def get_queryset(self):
-        return Item.objects.filter(user_name=self.request.user)
+        return Item.all_objects.filter(
+            user_name=self.request.user,
+            is_deleted=False,
+        )
 
 
-class ItemDeleteView(DeleteView):
+class ItemDeleteView(LoginRequiredMixin, DeleteView):
     model = Item
     success_url = reverse_lazy("myapp:index")
 
     def get_queryset(self):
-        return Item.objects.filter(user_name=self.request.user)
-
-
-def get_objects(request):
-    for item in Item.objects.all():
-        print(item.item_name)
-
-
-def get_objects_optimized(request):
-    items = Item.objects.all()
-
-    for item in items:
-        print(item.item_name)
+        return Item.all_objects.filter(
+            user_name=self.request.user,
+            is_deleted=False,
+        )

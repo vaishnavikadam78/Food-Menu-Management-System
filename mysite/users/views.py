@@ -1,8 +1,18 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import views as auth_views
 from django.contrib import messages
-from .forms import RegistrationForm
+from .forms import ProfileForm, RegistrationForm
 from .models import Profile
+
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+
+    return auth_views.LoginView.as_view(
+        template_name='users/login.html'
+    )(request)
 
 
 def register(request):
@@ -28,4 +38,18 @@ def logout_view(request):
 
 @login_required(login_url='login')
 def profile(request):
-    return render(request,'users/profile.html')
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+
+    if request.method == "POST":
+        form = ProfileForm(
+            request.POST,
+            request.FILES,
+            instance=profile,
+        )
+        if form.is_valid():
+            form.save()
+            return redirect('profile')
+    else:
+        form = ProfileForm(instance=profile)
+
+    return render(request, 'users/profile.html', {'form': form})

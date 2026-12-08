@@ -1,18 +1,79 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Profile</title>
-</head>
+{% extends 'myapp/base.html' %}
+{% load custom_filters %}
+{% load static %}
 
-<body>
+{% block body %}
+<div class="mx-auto mt-8 max-w-lg px-4">
+    <div class="mb-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+        <p class="mb-2 text-sm text-stone-500">Current image</p>
+        {% if user.profile.image and user.profile.image.name|slice:":4" != "http" and user.profile.image|image_exists %}
+            <img class="mb-4 h-32 w-32 rounded-full object-cover" src="{{ user.profile.image.url }}" alt="{{ user.username }}">
+        {% else %}
+            <div class="mb-4 flex h-32 w-32 items-center justify-center rounded-full bg-emerald-100 text-4xl font-semibold text-emerald-700">
+                {{ user.username|first|upper }}
+            </div>
+        {% endif %}
+        <h1 class="text-xl font-semibold text-stone-800">{{ user.username }}</h1>
+        <p class="mt-1 text-sm text-stone-500">{{ user.email }}</p>
+        <p class="mt-1 text-sm text-stone-500">📍 {{ user.profile.location }}</p>
+    </div>
 
-    <h1>Username: {{ user.username }}</h1>
-
-    <h2>Image URL: {{ user.profile.image.url }}</h2>
-
-    <h3>Location: {{ user.profile.location }}</h3>
-
-    <img src="{{ user.profile.image.url }}" width="200">
-
-</body>
-</html>
+    <div class="form-card rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-6 text-xl font-semibold text-stone-800">Edit profile</h2>
+        <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-field">
+                {% if field.name == "image" %}
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <p class="mb-2 text-sm text-stone-500">Current image</p>
+                    <div class="image-upload">
+                        <div class="image-preview mb-3" data-image-class="h-32 w-32 rounded-full object-cover">
+                            {% if user.profile.image and user.profile.image.name|slice:":4" != "http" and user.profile.image|image_exists %}
+                                <img class="h-32 w-32 rounded-full object-cover" src="{{ user.profile.image.url }}" alt="{{ user.username }}">
+                            {% else %}
+                                <div class="flex h-32 w-32 items-center justify-center rounded-full bg-emerald-100 text-4xl font-semibold text-emerald-700">
+                                    {{ user.username|first|upper }}
+                                    <span class="sr-only">No profile image</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="image-fallback mb-3 hidden">
+                            <div class="flex h-32 w-32 items-center justify-center rounded-full bg-emerald-100 text-4xl font-semibold text-emerald-700">
+                                {{ user.username|first|upper }}
+                                <span class="sr-only">No profile image</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <label for="{{ field.id_for_label }}" class="!mb-0 !inline-flex cursor-pointer items-center rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-stone-700 hover:bg-stone-100">
+                                Choose new image
+                            </label>
+                            <span class="image-file-name text-sm text-stone-500">No file selected</span>
+                            {% if user.profile.image and user.profile.image.name|slice:":4" != "http" and user.profile.image|image_exists %}
+                                <label class="!mb-0 !inline-flex cursor-pointer items-center text-sm text-red-600">
+                                    <input type="checkbox" name="{{ field.html_name }}-clear" id="{{ field.html_name }}-clear_id" class="mr-2 h-4 w-4 accent-red-600">
+                                    Remove image
+                                </label>
+                            {% endif %}
+                            <div class="image-widget">
+                                <input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}" accept="image/*" class="!sr-only">
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                {% endif %}
+                {% if field.errors %}
+                    {{ field.errors }}
+                {% endif %}
+            </div>
+        {% endfor %}
+            <button type="submit" class="mt-4 rounded-lg bg-emerald-600 px-5 py-2 font-semibold text-white hover:bg-emerald-700">
+                Update profile
+            </button>
+        </form>
+    </div>
+</div>
+<script src="{% static 'myapp/image-preview.js' %}"></script>
+{% endblock %}

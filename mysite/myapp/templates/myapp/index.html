@@ -5,7 +5,25 @@
 
 {% load cache %}
 
+<div class="mx-auto mt-6 max-w-5xl rounded-xl bg-emerald-50 px-4 py-3 text-center font-semibold text-emerald-800">
+    Estimated preparation time: {{ estimated_time }}
+</div>
+
 <div>
+    <form method="get" class="mx-auto mb-6 flex max-w-5xl flex-wrap items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition-shadow duration-200 hover:shadow-md">
+        <label for="category">Category</label>
+        <select id="category" name="category" class="rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200">
+            <option value="">All categories</option>
+            {% for category in categories %}
+            <option value="{{ category.id }}" {% if category.id == selected_category_id %}selected{% endif %}>
+                {{ category.name }}
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white transition-colors duration-200 hover:bg-emerald-700">
+            Filter
+        </button>
+    </form>
 
     {% comment %}
     Saved for future reference
@@ -14,21 +32,29 @@
     {% endcomment %}
 
 
+    <div class="mx-auto grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-2">
     {% for item in page_obj %}
 
-    <div class="m-10 flex bg-pink w-1/2 mx-auto">
+    <div class="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition-shadow duration-200 hover:shadow-md">
 
-        <div>
-            <img class="w-64 rounded-lg"
-                 src="{{ item.item_image }}"
+        <div class="w-24 shrink-0">
+            {% if item.item_image and item.item_image.name|slice:":4" != "http" and item.item_image|image_exists %}
+            <img class="h-24 w-full rounded-xl object-cover"
+                 src="{{ item.item_image.url }}"
                  alt="{{ item.item_name }}">
+            {% else %}
+            <div class="flex h-24 w-full flex-col items-center justify-center rounded-xl bg-emerald-50 text-center text-xs text-stone-500">
+                <span class="text-2xl">🍽️</span>
+                <span>No image</span>
+            </div>
+            {% endif %}
         </div>
 
 
-        <div class="mx-16">
+        <div class="min-w-0 flex-1">
 
-            <div class="text-xl font-bold">
-                {{ item.item_name|upper }}
+            <div class="text-lg font-semibold text-stone-800">
+                {{ item.item_name }}
             </div>
 
             <br>
@@ -38,26 +64,38 @@
                 {{ item.item_desc|lower|truncatechars:20 }}
             </div>
 
+            {% if item.category %}
+            <div class="text-sm text-stone-500">{{ item.category.name }}</div>
+            {% endif %}
+
             <br>
 
+            {% if item.stock <= 3 %}
+            {# Use a compact badge to draw attention to low inventory. #}
+            <div class="inline-block rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">
+                Only {{ item.stock }} left!
+            </div>
+            {% endif %}
 
-            <div>
+
+            <div class="text-sm text-stone-500">
                 {{ item.user_name }}
             </div>
 
 
-            <div>
+            <div class="text-sm text-stone-500">
                 {{ item.created_at|date:"d M Y,H:i" }}
                 ({{ item.created_at|timesince }} ago)
             </div>
 
 
-            <div class="text-blue-500 font-bold">
+            <div class="font-semibold">
 
-                Original Price:
-                {{ item.item_price|currency }}
+                <span class="text-stone-400 line-through">
+                    Original Price: {{ item.item_price|currency }}
+                </span>
 
-                <div>
+                <div class="font-bold text-emerald-700">
                     Discounted price:
                     {{ item.item_price|discount:10|currency }}
                 </div>
@@ -67,9 +105,9 @@
         </div>
 
 
-        <div class="flex items-center ml-auto">
+        <div class="ml-auto flex shrink-0 items-center">
 
-            <a class="bg-red-500 text-white font-bold px-6 py-2 rounded-lg hover:bg-red-600 whitespace-nowrap"
+            <a class="whitespace-nowrap rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white transition-colors duration-200 hover:bg-emerald-700"
                href="{% url 'myapp:detail' item.id %}">
                 View Details
             </a>
@@ -79,6 +117,7 @@
     </div>
 
     {% endfor %}
+    </div>
 
 
     {% comment %}
@@ -97,8 +136,8 @@
 
     {% if page_obj.has_previous %}
 
-        <a href="?page={{ page_obj.previous_page_number }}"
-           class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-medium">
+        <a href="?{% if selected_category_id %}category={{ selected_category_id }}&{% endif %}page={{ page_obj.previous_page_number }}"
+           class="rounded-lg border border-stone-300 bg-white px-4 py-2 font-medium text-stone-700 transition-colors duration-200 hover:bg-stone-100">
 
             Previous
 
@@ -107,7 +146,7 @@
     {% endif %}
 
 
-    <span class="text-gray-700 font-medium">
+    <span class="font-medium text-stone-700">
 
         Page {{ page_obj.number }}
         of
@@ -118,8 +157,8 @@
 
     {% if page_obj.has_next %}
 
-        <a href="?page={{ page_obj.next_page_number }}"
-           class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-medium">
+        <a href="?{% if selected_category_id %}category={{ selected_category_id }}&{% endif %}page={{ page_obj.next_page_number }}"
+           class="rounded-lg border border-stone-300 bg-white px-4 py-2 font-medium text-stone-700 transition-colors duration-200 hover:bg-stone-100">
 
             Next
 

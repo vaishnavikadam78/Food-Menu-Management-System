@@ -1,6 +1,17 @@
+{% extends 'myapp/base.html' %}
+
+{% block body %}
+<div class="max-w-md mx-auto mt-10 p-6 border rounded">
 <form method="POST">
     {% csrf_token %}
-    {{ form.as_p }}
-    Are u sure u want to delete the item 
-    <input type = "submit" name="" id>
-</form>    
+    <p class="mb-6">Are you sure you want to delete "{{ object }}"?</p>
+    <button type="submit" class="rounded bg-red-600 px-4 py-2 text-white">
+        Yes, Delete
+    </button>
+    <a class="ml-2 rounded bg-gray-200 px-4 py-2 text-gray-800"
+       href="{% url 'myapp:my_items' %}">
+        Cancel
+    </a>
+</form>
+</div>
+{% endblock %}

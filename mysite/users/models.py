@@ -6,7 +6,8 @@ class Profile(models.Model):
 
     image = models.ImageField(
         default='profile_pics/profile_pics.png',
-        upload_to='profile_pics'
+        upload_to='profile_pics',
+        blank=True,
     )
 
     location = models.CharField(max_length=100)

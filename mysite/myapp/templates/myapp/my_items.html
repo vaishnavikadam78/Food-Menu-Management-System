@@ -1,0 +1,68 @@
+{% extends 'myapp/base.html' %}
+{% load custom_filters %}
+
+{% block body %}
+<div class="mx-auto max-w-5xl px-4 py-8">
+    <div class="mb-6 flex items-center justify-between">
+        <h1 class="text-3xl font-bold text-stone-800">My items</h1>
+        <a class="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700"
+           href="{% url 'myapp:create_item' %}">
+            + Add Item
+        </a>
+    </div>
+
+    <div class="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white shadow-sm">
+        {% for item in items %}
+        <section class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-center gap-4">
+                {% if item.item_image and item.item_image.name|slice:":4" != "http" and item.item_image|image_exists %}
+                <img class="h-16 w-16 rounded-xl object-cover" src="{{ item.item_image.url }}" alt="{{ item.item_name }}">
+                {% else %}
+                <div class="flex h-16 w-16 flex-col items-center justify-center rounded-xl bg-emerald-50 text-xs text-stone-500">
+                    <span class="text-xl">🍽️</span>
+                    <span>No image</span>
+                </div>
+                {% endif %}
+                <div>
+                    <h2 class="font-semibold text-stone-800">{{ item.item_name }}</h2>
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                        <span class="rounded-full bg-stone-100 px-3 py-1 text-sm text-stone-600">
+                            Stock: {{ item.stock }}
+                        </span>
+                        {% if item.is_available %}
+                        <span class="rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-700">
+                            Available
+                        </span>
+                        {% else %}
+                        <span class="rounded-full bg-stone-100 px-3 py-1 text-sm text-stone-600">
+                            Not available
+                        </span>
+                        {% endif %}
+                        {% if item.stock <= 5 %}
+                        <span class="rounded-full bg-amber-50 px-3 py-1 text-sm text-amber-700">
+                            Low stock
+                        </span>
+                        {% endif %}
+                    </div>
+                    {% if item.category %}
+                    <p class="mt-2 text-sm text-stone-500">{{ item.category.name }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <a class="rounded-lg border border-stone-300 bg-white px-4 py-2 text-stone-700 hover:bg-stone-100"
+                   href="{% url 'myapp:update_item' item.pk %}">
+                    Edit / restock
+                </a>
+                <a class="rounded-lg border border-red-200 px-4 py-2 text-red-600 hover:bg-red-50"
+                   href="{% url 'myapp:delete_item' item.pk %}">
+                    Remove
+                </a>
+            </div>
+        </section>
+        {% empty %}
+        <p class="p-4 text-stone-500">No items yet.</p>
+        {% endfor %}
+        </div>
+</div>
+{% endblock %}

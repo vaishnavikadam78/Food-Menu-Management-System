@@ -2,26 +2,24 @@
 
 {% block body %}
 
-<div class="flex flex-col justify-center items-center min-h-screen p-10">
-
-    <h2 class="text-2xl font-bold mb-6">Registration</h2>
-
-    <form method="POST">
+<div class="mx-auto max-w-lg px-4 py-10">
+    <form method="POST" class="space-y-5 rounded-xl border border-orange-100 bg-white p-6 shadow-sm sm:p-8">
+        <h2 class="mb-6 text-2xl font-bold text-gray-800">Registration</h2>
 
         {% csrf_token %}
 
         {% for field in form %}
-            <div class="mb-4">
-                <label class="block mb-1">
+            <div>
+                <label class="mb-1 block font-medium">
                     {{ field.label }}
                 </label>
 
-                <div class="border rounded p-2">
+                <div class="w-full rounded-lg border border-gray-300 p-3">
                     {{ field }}
                 </div>
 
                 {% if field.errors %}
-                    <div class="text-red-500 text-sm">
+                    <div class="mt-1 text-sm text-red-600">
                         {{ field.errors }}
                     </div>
                 {% endif %}
@@ -29,7 +27,7 @@
         {% endfor %}
 
         <button type="submit"
-                class="bg-blue-600 text-white px-6 py-2 rounded">
+                class="rounded-lg bg-orange-500 px-6 py-3 font-semibold text-white hover:bg-orange-600">
             Signup
         </button>
 
